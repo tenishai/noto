@@ -6,6 +6,10 @@ All notable changes to Noto (named Argus until 2026-10-12) are documented here. 
 
 ## [Unreleased]
 
+### Changed
+
+- **A release builds faster.** The arm64 half of the image is built on an arm64 machine, where it was built under emulation.
+
 ### Removed
 
 - **The dated plans and specs under `docs/superpowers/` are no longer in the tree.** They were working notes, kept as a historical record; they are in the history, last at [v0.3.0](https://github.com/tenishai/noto/tree/v0.3.0/docs/superpowers).
