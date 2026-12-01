@@ -11,7 +11,9 @@ RUN pip install --no-cache-dir "uv==${UV_VERSION}" \
  && uv export --frozen --no-dev --no-emit-project -o requirements.txt
 
 FROM python:3.14-slim@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f
-ARG TARGETARCH=amd64
+# No default here: a default overrides the value the builder sets, and the arm64 image
+# then carries amd64 binaries (it did, up to 0.3.0).
+ARG TARGETARCH
 
 # The upgrade pass pulls base packages to current security revisions even when
 # the builder's cached base layer is stale; CI also builds with --pull. The release
