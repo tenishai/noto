@@ -4,10 +4,10 @@ Noto stands up an open-source observability platform on a cluster and wires each
 
 [![CI](https://github.com/tenishai/noto/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tenishai/noto/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/tenishai/noto)](https://github.com/tenishai/noto/releases)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/tenishai/noto/blob/main/LICENSE)
 [![Status](https://img.shields.io/badge/status-alpha-orange.svg)](#status)
 
-![The dashboard noto derives for a web app: request rate, errors, latency, memory, slow traces and error logs](docs/img/dashboard.png)
+![The dashboard noto derives for a web app: request rate, errors, latency, memory, slow traces and error logs](https://raw.githubusercontent.com/tenishai/noto/main/docs/img/dashboard.png)
 
 ## Two ways to run it
 
@@ -16,7 +16,7 @@ Noto stands up an open-source observability platform on a cluster and wires each
   cluster.
 - **Run it on a cluster.** Noto installs on its own: `noto platform` once per cluster,
   then [gojira](https://github.com/tenishai/gojira) observes each app it deploys
-  ([docs/operating.md](docs/operating.md)). It sits beside the tenish suite, which
+  ([docs/operating.md](https://github.com/tenishai/noto/blob/main/docs/operating.md)). It sits beside the tenish suite, which
   [stack](https://github.com/tenishai/stack) brings up on gojira; stack does not install noto.
 
 ## Overview
@@ -36,6 +36,16 @@ gojira already assigned. No hand-rolled collector YAML and no vendor backend.
   of noto's own.
 - **Reads gojira's contract.** The deploy contract is the source of truth; noto does not
   keep a second copy.
+
+## Install
+
+Noto is on PyPI as `tenish-noto` (Python 3.14 only; newer versions are not supported yet):
+
+```bash
+pip install tenish-noto
+```
+
+The quickstart below works from a clone, which also holds the Helm charts, CRDs and Terraform the package doesn't ship.
 
 ## Quickstart
 
@@ -108,25 +118,25 @@ Not yet: the Guard and Reason phases of the roadmap; an agent of noto's own; sec
 through [sero](https://github.com/tenishai/sero). The platform is built and run on
 `linux/amd64`.
 
-[ROADMAP.md](ROADMAP.md) is the phase plan and [CHANGELOG.md](CHANGELOG.md) is what has
+[ROADMAP.md](https://github.com/tenishai/noto/blob/main/ROADMAP.md) is the phase plan and [CHANGELOG.md](https://github.com/tenishai/noto/blob/main/CHANGELOG.md) is what has
 shipped.
 
 ## Documentation
 
-- [docs/operating.md](docs/operating.md): the platform record, retention, rules, endpoints, the observe Job, the image
-- [docs/design.md](docs/design.md): architecture, decisions and the deployment order
-- [docs/otel-collector-enablement-guide.md](docs/otel-collector-enablement-guide.md): the collector patterns noto ships as defaults
-- [docs/observability-platform-design.md](docs/observability-platform-design.md): where the platform is heading
-- [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/arch/](docs/arch/): a map of the code, for people and coding agents
-- [RELEASING.md](RELEASING.md), [docs/versioning.md](docs/versioning.md), [docs/versions.md](docs/versions.md): releases and pins
-- [docs/testing.md](docs/testing.md): how we test
-- [SECURITY.md](SECURITY.md): how to report a vulnerability
+- [docs/operating.md](https://github.com/tenishai/noto/blob/main/docs/operating.md): the platform record, retention, rules, endpoints, the observe Job, the image
+- [docs/design.md](https://github.com/tenishai/noto/blob/main/docs/design.md): architecture, decisions and the deployment order
+- [docs/otel-collector-enablement-guide.md](https://github.com/tenishai/noto/blob/main/docs/otel-collector-enablement-guide.md): the collector patterns noto ships as defaults
+- [docs/observability-platform-design.md](https://github.com/tenishai/noto/blob/main/docs/observability-platform-design.md): where the platform is heading
+- [ARCHITECTURE.md](https://github.com/tenishai/noto/blob/main/ARCHITECTURE.md) and [docs/arch/](https://github.com/tenishai/noto/tree/main/docs/arch/): a map of the code, for people and coding agents
+- [RELEASING.md](https://github.com/tenishai/noto/blob/main/RELEASING.md), [docs/versioning.md](https://github.com/tenishai/noto/blob/main/docs/versioning.md), [docs/versions.md](https://github.com/tenishai/noto/blob/main/docs/versions.md): releases and pins
+- [docs/testing.md](https://github.com/tenishai/noto/blob/main/docs/testing.md): how we test
+- [SECURITY.md](https://github.com/tenishai/noto/blob/main/SECURITY.md): how to report a vulnerability
 
 ## Contributing
 
-Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup,
+Issues and pull requests are welcome. [CONTRIBUTING.md](https://github.com/tenishai/noto/blob/main/CONTRIBUTING.md) has the setup,
 the checks CI runs and the sign-off every commit needs; the
-[Code of Conduct](CODE_OF_CONDUCT.md) applies to everyone taking part.
+[Code of Conduct](https://github.com/tenishai/noto/blob/main/CODE_OF_CONDUCT.md) applies to everyone taking part.
 
 ## How this was built
 
@@ -140,6 +150,6 @@ have had AI help.
 
 ## License
 
-[MIT](LICENSE), matching the tenishai family (gojira, techne, liminal, cabal, daedalus).
+[MIT](https://github.com/tenishai/noto/blob/main/LICENSE), matching the tenishai family (gojira, techne, liminal, cabal, daedalus).
 
 Copyright (C) 2026 tenish and the noto contributors
