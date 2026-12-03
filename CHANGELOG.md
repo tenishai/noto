@@ -6,6 +6,10 @@ All notable changes to Noto (named Argus until 2026-10-12) are documented here. 
 
 ## [Unreleased]
 
+### Added
+
+- **A release tag publishes the package to PyPI.** `release.yml` has a `pypi` job that uploads the same wheel and sdist the GitHub release carries, checked against its `SHA256SUMS`, to `tenish-noto` by Trusted Publishing, after the image and the GitHub release. Before this, a version reached PyPI only when someone uploaded it by hand.
+
 ### Fixed
 
 - **The arm64 image carries arm64 tools.** `kubectl` and `sloth` in the arm64 image were the amd64 builds, up to 0.3.0: the Dockerfile gave the target architecture a default, and that default replaced the value the builder sets. They ran only where the machine could emulate amd64.
