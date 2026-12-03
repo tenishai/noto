@@ -8,7 +8,7 @@ All notable changes to Noto (named Argus until 2026-10-12) are documented here. 
 
 ### Added
 
-- **A release tag publishes the package to PyPI.** `release.yml` has a `pypi` job that uploads the same wheel and sdist the GitHub release carries, checked against its `SHA256SUMS`, to `tenish-noto` by Trusted Publishing, after the image and the GitHub release. Before this, a version reached PyPI only when someone uploaded it by hand.
+- **A release tag publishes the package to PyPI.** `release.yml` has a `pypi` job that uploads the same wheel and sdist the GitHub release carries, built and checked (`twine check --strict`, the tag's version in the file names) by the release job, to `tenish-noto` by Trusted Publishing, after the image and the GitHub release. Before this, a version reached PyPI only when someone uploaded it by hand.
 
 ### Fixed
 
