@@ -89,6 +89,31 @@ engine. Rules become live only once they are pushed into Mimir's ruler.
   does, and prunes exactly the way the step does, so the command and the step cannot leave the ruler
   in two different states.
 
+### How many rule groups the ruler holds
+
+Mimir limits how many rule groups one tenant may hold, and its own default (70) is sized for a
+ruler that many tenants share. Here the cluster is the one tenant, and every observed app files
+its own groups under its own ruler namespace: 2 for an agent, 3 for an app that is scraped, and 3
+more for each SLO. `helm/values/mimir.yaml` sets `limits.ruler_max_rule_groups_per_tenant` to
+2000, which holds about 400 apps at 5 groups each, or 1000 agents at 2. It is a ceiling, not a
+capacity plan: a ruler evaluating that many groups needs more than the solo sizing gives it.
+
+A platform installed before this limit was set keeps Mimir's default until `noto platform` runs
+again. On such an install the 71st group is refused, the earlier groups stay in place, and each
+new app's `sync-rules` step fails. The failure now names the setting:
+
+```
+sync-rules: ruler rejected group noto-collector-health: this install's limit on rule groups is
+reached (limit: 70 actual: 71). Raise limits.ruler_max_rule_groups_per_tenant in the platform's
+Mimir values (noto platform --set mimir:mimir.structuredConfig.limits.ruler_max_rule_groups_per_tenant=N)
+and run again
+```
+
+To see how close an install is, count what the ruler holds: `GET /prometheus/config/v1/rules`
+with the tenant header lists every namespace and its groups. The limit on rules in one group
+(`limits.ruler_max_rules_per_rule_group`, 20) is written down at Mimir's default; the largest
+group noto renders has 8 rules.
+
 ## Endpoints: in-cluster by default, port-forward on request
 
 Noto was always run by an operator through port-forwards, so `--mimir-url` used to default to

@@ -1,7 +1,7 @@
 ---
 card: arch-card:noto-ruler-sync
-updated: 2026-09-28
-anchor: agent/noto/feedback/ruler.py sha=dbe4b3c2ca4c8d1c61d45580ef687a9da46ba11f
+updated: 2026-12-07
+anchor: agent/noto/feedback/ruler.py sha=41419d3f58d2348ec1491698d4725fee39c793f0
 anchor: agent/noto/steps.py sha=6ea4af78137e9b75a5297ae6d02135db6372ebad
 ---
 # ruler-sync — pushing and pruning PrometheusRule groups against Mimir's ruler
@@ -13,6 +13,7 @@ INVARIANTS:
 - `refuse_platform_namespace` guards `PLATFORM_RULE_GROUP = "noto-platform"` specifically: `noto-platform` is a legal app name, and an app that resolved to that ruler namespace would file its groups beside the platform's own retention alarm and then prune it away on its next run (nothing except `noto platform` itself renders that group). The check runs before any HTTP call, in both `SyncRules` and the standalone `noto rules-sync` CLI command, from this one function — "one spelling of the rule."
 - Every delete `prune_groups` issues is scoped to the `namespace` it was given — a caller can structurally never reach another app's groups (there is no cross-namespace delete path in this module).
 - `SyncRules.check()` only ever returns a skip reason (`"no rules rendered"`) when the app renders NO rules at all; if it renders any, `apply()` always pushes — the ruler's listing endpoint says which groups exist, not whether their contents match, so a POST of an unchanged group is defined as a no-op rather than being pre-filtered client-side. `check()` opens no socket, so `--dry-run` never touches the network here.
+- A group the ruler refuses over one of the tenant's limits (`limits.ruler_max_rule_groups_per_tenant`, `limits.ruler_max_rules_per_rule_group`) raises `RulerSyncError` in words that name the setting and the `noto platform --set` form that raises it (`_refusal`, matched on Mimir's own sentence); any other refusal is passed on as the ruler said it. The limits themselves live in helm/values/mimir.yaml, not here.
 - `ephemeral = True` on `SyncRules` (like `ApplyRendered`): the ruler's contents must reconcile every run and are never ledger-skipped, because they can drift out-of-band (a group deleted by hand, an SLO rename).
 CONSUMERS: agent/noto/steps.py `SyncRules` (per-app, run by `observe`'s step sequence). agent/noto/cli.py `cmd_platform` (pushes the platform's own `noto-platform` group directly via `sync_rules`, not through the step) and `cmd_rules_sync` (`noto rules-sync`, the standalone re-push-and-re-prune command, resolves tenant/namespace the same way `SyncRules` does).
 API: `sync_rules(mimir_base, tenant, namespace, docs, http=...) -> int` (groups pushed). `list_groups(mimir_base, tenant, namespace, http=...) -> list[str]` (group names the ruler holds in that namespace, one GET; `prune_groups` depends on it). `prune_groups(mimir_base, tenant, namespace, keep, http=...) -> list[str]` (groups deleted; `keep` is a set of names). `refuse_platform_namespace(namespace)` (raises `RulerSyncError`). `RulerUnreachable` (raised by the injectable `Http` transport on a genuine connection failure, distinct from a non-2xx HTTP response).

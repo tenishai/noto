@@ -14,6 +14,18 @@ mimir:
       cardinality_analysis_enabled: true   # the `noto cardinality` report needs it
       # Mimir parses this limit as a comma-separated string (flagext.StringSliceCSV).
       promote_otel_resource_attributes: "k8s.namespace.name,k8s.pod.name,k8s.container.name,k8s.cluster.name,service.name,cluster,environment"
+      # How many rule groups the ruler holds for one tenant. Mimir's own default is 70,
+      # sized for a ruler many tenants share. Here the cluster is the one tenant and every
+      # observed app files its own groups: 2 for an agent, 3 for an app that is scraped,
+      # and 3 more for each SLO. At 70 a room of agents ran out (#142). 2000 holds about
+      # 400 apps at 5 groups each, or 1000 agents at 2. It is a ceiling, not a capacity
+      # plan (a ruler evaluating that many groups needs sizing of its own), and it is not
+      # 0 (no limit) so a run that renders groups without end still meets a wall.
+      ruler_max_rule_groups_per_tenant: 2000
+      # Rules in one group. Written down at Mimir's default: the largest group noto renders
+      # has 8 rules (an SLO's burn-rate windows), and the number does not grow with the
+      # count of apps.
+      ruler_max_rules_per_rule_group: 20
     ingester:
       ring: { replication_factor: 1 }       # solo: single-node backends (topology decision)
 # Solo sizing tier: smallest sane footprint; regional deployments override.
