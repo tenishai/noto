@@ -12,6 +12,8 @@ All notable changes to Noto (named Argus until 2026-10-12) are documented here. 
 
 ### Fixed
 
+- **The ruler holds the rule groups of a large install.** The platform's Mimir values did not set the limit on rule groups per tenant, so Mimir's default of 70 applied and the ruler refused the 71st group: every app observed after that ran with no alert rules (#142). `helm/values/mimir.yaml` now sets `limits.ruler_max_rule_groups_per_tenant` to 2000 and writes down `limits.ruler_max_rules_per_rule_group` at 20. A platform already installed takes the new limit the next time `noto platform` runs. When the ruler does refuse a group over either limit, `observe` and `rules-sync` say so in words and name the setting to raise.
+
 - **The arm64 image carries arm64 tools.** `kubectl` and `sloth` in the arm64 image were the amd64 builds, up to 0.3.0: the Dockerfile gave the target architecture a default, and that default replaced the value the builder sets. They ran only where the machine could emulate amd64.
 
 ### Changed

@@ -36,6 +36,14 @@ _OK = (200, 201, 202)
 PLATFORM_RULE_GROUP = "noto-platform"
 
 
+# The two limits a ruler refuses a group over, by the words Mimir answers with, and the
+# key under `limits:` in the platform's Mimir values that moves each.
+_LIMITS = (
+    ("rule groups limit", "rule groups", "ruler_max_rule_groups_per_tenant"),
+    ("rules per rule group limit", "rules in one group", "ruler_max_rules_per_rule_group"),
+)
+
+
 class RulerSyncError(RuntimeError):
     pass
 
@@ -77,6 +85,26 @@ def refuse_platform_namespace(namespace: str) -> None:
         raise RulerSyncError(
             f"{PLATFORM_RULE_GROUP!r} is the platform's own ruler namespace; an app cannot use it"
         )
+
+
+def _refusal(group: str | None, status: int, text: str) -> str:
+    """What to say when the ruler refuses a group.
+
+    A group refused over one of the tenant's limits is not a fault in the group: the
+    install's ceiling is too low for what it now holds, and Mimir's own sentence (#142)
+    names neither the setting nor where it lives. Those two get the setting in words.
+    Anything else is passed on as the ruler said it.
+    """
+    for said, what, key in _LIMITS:
+        if said in text:
+            counts = text[text.find("(") : text.find(")") + 1] if "(" in text else ""
+            return (
+                f"ruler rejected group {group}: this install's limit on {what} is reached"
+                f"{' ' + counts if counts else ''}. Raise limits.{key} in the platform's Mimir "
+                f"values (noto platform --set mimir:mimir.structuredConfig.limits.{key}=N) "
+                "and run again"
+            )
+    return f"ruler rejected group {group}: {status} {text[:200]}"
 
 
 def _namespace_url(mimir_base: str, namespace: str) -> str:
@@ -138,9 +166,7 @@ def sync_rules(
                 {"X-Scope-OrgID": tenant, "Content-Type": "application/yaml"},
             )
             if status not in _OK:
-                raise RulerSyncError(
-                    f"ruler rejected group {group.get('name')}: {status} {text[:200]}"
-                )
+                raise RulerSyncError(_refusal(group.get("name"), status, text))
             synced += 1
     return synced
 

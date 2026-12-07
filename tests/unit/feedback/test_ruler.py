@@ -207,6 +207,40 @@ def test_sync_rules_raises_naming_the_group_the_ruler_refused() -> None:
         sync_rules(BASE, "t1", "app", _docs("g1"), http=http)
 
 
+@pytest.mark.parametrize(
+    ("said", "key"),
+    [
+        (
+            "per-user rule groups limit (limit: 70 actual: 71) exceeded",
+            "ruler_max_rule_groups_per_tenant",
+        ),
+        (
+            "per-user rules per rule group limit (limit: 20 actual: 21) exceeded",
+            "ruler_max_rules_per_rule_group",
+        ),
+    ],
+)
+def test_a_group_refused_over_a_limit_names_the_setting_to_raise(said: str, key: str) -> None:
+    """#142: Mimir's own sentence names neither the setting nor where it lives."""
+    http = FakeHttp({("POST", f"{BASE}/config/v1/rules/app"): (400, said)})
+    with pytest.raises(RulerSyncError) as refused:
+        sync_rules(BASE, "t1", "app", _docs("g1"), http=http)
+    message = str(refused.value)
+    assert "g1" in message
+    assert said[said.find("(") : said.find(")") + 1] in message
+    assert f"mimir:mimir.structuredConfig.limits.{key}=N" in message
+
+
+def test_the_platforms_mimir_holds_more_rule_groups_than_mimirs_default() -> None:
+    """#142: at Mimir's default of 70 the ruler refused the 71st group."""
+    from pathlib import Path
+
+    values = yaml.safe_load(
+        (Path(__file__).resolve().parents[3] / "helm/values/mimir.yaml").read_text()
+    )
+    assert values["mimir"]["structuredConfig"]["limits"]["ruler_max_rule_groups_per_tenant"] >= 1000
+
+
 # --- the transport turns an unreachable ruler into one exception type --------
 
 
