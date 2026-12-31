@@ -84,13 +84,27 @@ _METRIC_QUERIES: dict[str, str | tuple[tuple[str, str], ...]] = {
     "pod-restarts": (
         'sum(increase(kube_pod_container_status_restarts_total{namespace="%(namespace)s"}[1h]))'
     ),
-    # ── Is it alive ──────────────────────────────────────────────────────
+    # ── Right now ────────────────────────────────────────────────────────
     "ready-replicas": ('sum(kube_deployment_status_replicas_available{namespace="%(namespace)s"})'),
+    # One word for the first question anyone asks. 1 when at least one replica is
+    # available, 0 otherwise, and 0 (not an empty tile) when the series is missing:
+    # a deployment that is gone is down.
+    "status": (
+        '(sum(kube_deployment_status_replicas_available{namespace="%(namespace)s"}) > bool 0) '
+        "or vector(0)"
+    ),
+    "ready-over-time": (
+        'sum(kube_deployment_status_replicas_available{namespace="%(namespace)s"})'
+    ),
     "restarts-24h": (
         'sum(increase(kube_pod_container_status_restarts_total{namespace="%(namespace)s"}[24h]))'
     ),
     "up-for": f"time() - max(kube_pod_start_time{{{_KSM}}})",
     "memory-of-limit": (
+        f"100 * sum(k8s_pod_memory_working_set{{{_KUBELET}}}) "
+        f'/ sum(kube_pod_container_resource_limits{{{_KSM}, resource="memory"}})'
+    ),
+    "memory-used": (
         f"100 * sum(k8s_pod_memory_working_set{{{_KUBELET}}}) "
         f'/ sum(kube_pod_container_resource_limits{{{_KSM}, resource="memory"}})'
     ),
@@ -119,8 +133,11 @@ _METRIC_QUERIES: dict[str, str | tuple[tuple[str, str], ...]] = {
     ),
     "network": f"sum by (direction) (rate(k8s_pod_network_io{{{_KUBELET}}}[5m]))",
     "pod-filesystem": f"sum by (k8s_pod_name) (k8s_pod_filesystem_usage{{{_KUBELET}}})",
+    # `or vector(0)`: no such series means no container was killed, and a tile that
+    # says 0 reads as "none" where an empty one reads as "broken".
     "oom-kills": (
-        f'sum(kube_pod_container_status_last_terminated_reason{{{_KSM}, reason="OOMKilled"}})'
+        f'sum(kube_pod_container_status_last_terminated_reason{{{_KSM}, reason="OOMKilled"}}) '
+        "or vector(0)"
     ),
     # One row per container that has stopped before, with why: the count beside it
     # (restarts-24h, oom-kills) says how often, this says what for.
@@ -182,6 +199,34 @@ _PANEL_SPECS: dict[str, tuple[str, dict]] = {
             "format": {"unit": "decimal", "decimalPlaces": 0},
             "thresholds": {"defaultColor": _RED, "steps": [{"value": 1, "color": _GREEN}]},
         },
+    ),
+    "status": (
+        "StatChart",
+        {
+            "calculation": "last-number",
+            "mappings": [
+                {
+                    "kind": "Value",
+                    "spec": {"value": "1", "result": {"value": "Up", "color": _GREEN}},
+                },
+                {
+                    "kind": "Value",
+                    "spec": {"value": "0", "result": {"value": "Down", "color": _RED}},
+                },
+            ],
+        },
+    ),
+    "memory-used": (
+        "StatChart",
+        {
+            "calculation": "last-number",
+            "format": {"unit": "percent", "decimalPlaces": 0},
+            "thresholds": {"defaultColor": _GREEN, **_PERCENT_STEPS},
+        },
+    ),
+    "ready-over-time": (
+        "TimeSeriesChart",
+        {"yAxis": {"format": {"unit": "decimal", "decimalPlaces": 0}, "min": 0}},
     ),
     "restarts-24h": (
         "StatChart",
@@ -340,19 +385,24 @@ _PANEL_SPECS: dict[str, tuple[str, dict]] = {
 # panel's info mark. Say the limit out loud rather than let an empty chart imply health.
 _PANEL_DESCRIPTIONS = {
     "ready-replicas": "Replicas the deployment reports available right now. 0 is down.",
-    "restarts-24h": "Container restarts across the namespace in the last 24 hours.",
-    "up-for": "Time since the newest pod started. A reset here is a roll or a crash.",
+    "status": "Up when at least one replica is available right now. Down otherwise.",
+    "memory-used": (
+        "Memory in use as a share of the limit. Above 90% the next spike gets the container killed."
+    ),
+    "ready-over-time": "Replicas available over time. A dip to 0 is time it was down.",
+    "restarts-24h": "Times a container restarted in the last 24 hours. 0 is normal.",
+    "up-for": "Time since it last started. A small number here means a deploy or a crash.",
     "memory-of-limit": (
         "Working set as a share of the memory limit. Above 90% the next spike is an OOMKill."
     ),
     "image": "The image each container runs, from kube-state-metrics: which build is live.",
     "deployed-for": (
-        "Time since the version that is running was rolled out. A restart does not "
+        "Time since the version that is running was put out. A restart does not "
         "reset it; a deploy does."
     ),
     "last-stops": (
-        "Each container that has stopped before, and why it last stopped: OOMKilled, "
-        "Error, Completed. Empty when nothing has stopped."
+        "Each container that has stopped before, and why: OOMKilled (ran out of memory), "
+        "Error, Completed. Empty means nothing has stopped."
     ),
     "readiness-history": (
         "Per pod: ready when every container is ready. Built from the per-container "
@@ -365,7 +415,7 @@ _PANEL_DESCRIPTIONS = {
         "The pod's own writable filesystem. Mounted volumes are not collected yet, "
         "so a persistent volume filling up does not show here."
     ),
-    "oom-kills": "Containers whose last termination was OOMKilled.",
+    "oom-kills": "Containers that were last stopped for running out of memory. 0 is normal.",
     "model-spend-month": (
         "Dollars the agent's model calls cost this month so far, as the model gateway "
         "counts them. Published by the room that runs the agent; empty where no room does."
@@ -391,46 +441,56 @@ _PANEL_DESCRIPTIONS = {
 
 _PANEL_TITLES = {
     "ready-replicas": "Ready",
-    "restarts-24h": "Restarts (24h)",
-    "up-for": "Up for",
-    "deployed-for": "Deployed",
+    "status": "Status",
+    "restarts-24h": "Restarts, last 24 hours",
+    "up-for": "Running for",
+    "deployed-for": "Since last deploy",
+    "memory-used": "Memory used",
+    "ready-over-time": "Up over time",
     "model-spend-month": "Spend this month ($)",
     "model-spend-today": "Spend today ($)",
-    "model-spend-of-limit": "Spend of limit",
-    "model-calls-failed": "Failed model calls (month)",
-    "model-spend": "Spend",
-    "model-tokens": "Tokens",
-    "last-stops": "Last stop, by reason",
+    "model-spend-of-limit": "Share of monthly limit (empty: no limit)",
+    "model-calls-failed": "Failed model calls, this month",
+    "model-spend": "Spend this month against the limit ($)",
+    "model-tokens": "Tokens this month",
+    "last-stops": "Why it last stopped (empty: it has not)",
     "memory-of-limit": "Memory of limit",
     "cpu": "CPU",
-    "oom-kills": "OOM kills",
+    "oom-kills": "Out-of-memory kills",
+    "pod-filesystem": "Disk used",
+    "image": "Version running",
 }
 
 # (width, height) on Perses's 24-column grid for panels on a row dashboard; the flat
 # layout keeps its fixed two columns of 12x8.
 _PANEL_SIZES = {
+    # Right now: six tiles on one line.
+    "status": (4, 4),
+    "up-for": (4, 4),
+    "deployed-for": (4, 4),
+    "restarts-24h": (4, 4),
+    "memory-used": (4, 4),
+    "model-spend-month": (4, 4),
+    # Problems: two tiles and the table beside them.
+    "oom-kills": (4, 4),
+    "model-calls-failed": (4, 4),
+    "last-stops": (16, 6),
     "ready-replicas": (6, 4),
-    "restarts-24h": (6, 4),
-    "up-for": (6, 4),
     "memory-of-limit": (6, 4),
-    "deployed-for": (6, 4),
-    "model-spend-month": (6, 4),
-    "model-spend-today": (6, 4),
-    "model-spend-of-limit": (6, 4),
-    "model-calls-failed": (6, 4),
+    "model-spend-today": (12, 4),
+    "model-spend-of-limit": (12, 4),
     "model-spend": (12, 7),
     "model-tokens": (12, 7),
-    "last-stops": (12, 6),
     "image": (12, 6),
     "readiness-history": (12, 6),
+    "ready-over-time": (8, 7),
     "cpu": (12, 8),
     "memory": (12, 8),
     "network": (8, 7),
     "pod-filesystem": (8, 7),
-    "oom-kills": (8, 7),
     "errors": (12, 10),
     "recent": (12, 10),
-    "about": (24, 6),
+    "about": (12, 6),
 }
 _DEFAULT_SIZE = (12, 8)
 _GRID_COLUMNS = 24

@@ -2,11 +2,15 @@
 # kubeletstats + kube-state-metrics and logs carry the signal. Alert-based like cron - an
 # objective over metrics the app does not emit is an SLO that can never fire.
 #
-# The dashboard says three honest things from what the cluster already collects: is it
-# alive, what it uses, what it logged. A fourth comes from the room that runs the agent:
-# what its model calls cost, which the room publishes from the model gateway's count.
-# What the agent is DOING (turns, tool calls) needs the runtime to say so; until it
-# does, that row does not exist here rather than exist empty.
+# The dashboard is read top down. "Right now" answers the first questions in six tiles:
+# is it up, since when, when was it last deployed, did it restart, how full is its
+# memory, what has it cost. "Problems" holds the things that should be zero. Everything
+# else is detail, closed until someone opens it: a closed row asks the stores nothing,
+# so the page that loads is a dozen small queries, not thirty.
+#
+# What its model calls cost comes from the room that runs the agent, which publishes
+# the model gateway's count. What the agent is DOING (turns, tool calls) needs the
+# runtime to say so; until it does, that row does not exist here rather than exist empty.
 class: agent
 signals: [metrics, logs]
 app_scrape: false
@@ -15,18 +19,22 @@ dashboards:
     duration: 24h
     refresh: 1m
     rows:
-      - title: Is it alive
-        panels: ["metric:ready-replicas", "metric:restarts-24h", "metric:up-for",
-                 "metric:deployed-for", "metric:memory-of-limit", "metric:image",
-                 "metric:readiness-history", "metric:last-stops"]
-      - title: Resources
-        panels: ["metric:cpu", "metric:memory", "metric:network", "metric:pod-filesystem",
-                 "metric:oom-kills"]
+      - title: Right now
+        panels: ["metric:status", "metric:up-for", "metric:deployed-for",
+                 "metric:restarts-24h", "metric:memory-used", "metric:model-spend-month"]
+      - title: Problems
+        panels: ["metric:oom-kills", "metric:model-calls-failed", "metric:last-stops"]
       - title: Model use
-        panels: ["metric:model-spend-month", "metric:model-spend-today",
-                 "metric:model-spend-of-limit", "metric:model-calls-failed",
+        open: false
+        panels: ["metric:model-spend-today", "metric:model-spend-of-limit",
                  "metric:model-spend", "metric:model-tokens"]
+      - title: Resources
+        open: false
+        panels: ["metric:cpu", "metric:memory", "metric:network", "metric:pod-filesystem",
+                 "metric:ready-over-time"]
       - title: Logs
+        open: false
         panels: ["logs:errors", "logs:recent"]
       - title: About
-        panels: ["markdown:about"]
+        open: false
+        panels: ["markdown:about", "metric:image"]

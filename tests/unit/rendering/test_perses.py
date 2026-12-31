@@ -64,10 +64,11 @@ def _agent_dashboard(links: dict[str, str] | None = None) -> dict:
 def test_agent_dashboard_is_titled_collapsible_rows_with_a_pod_variable() -> None:
     spec = _agent_dashboard()["spec"]
     titles = [layout["spec"]["display"]["title"] for layout in spec["layouts"]]
-    assert titles == ["Is it alive", "Resources", "Model use", "Logs", "About"]
-    assert all(
-        layout["spec"]["display"]["collapse"] == {"open": True} for layout in spec["layouts"]
-    )
+    assert titles == ["Right now", "Problems", "Model use", "Resources", "Logs", "About"]
+    # The two rows that answer "is it fine" load open; the detail rows load closed, and
+    # a closed row asks the stores nothing.
+    opened = [layout["spec"]["display"]["collapse"]["open"] for layout in spec["layouts"]]
+    assert opened == [True, True, False, False, False, False]
     (variable,) = spec["variables"]
     assert variable["spec"]["name"] == "pod"
     assert variable["spec"]["plugin"]["kind"] == "PrometheusLabelValuesVariable"
@@ -77,11 +78,21 @@ def test_agent_dashboard_is_titled_collapsible_rows_with_a_pod_variable() -> Non
 def test_agent_panels_use_honest_kinds_and_real_queries() -> None:
     panels = _agent_dashboard()["spec"]["panels"]
     kinds = {key: panel["spec"]["plugin"]["kind"] for key, panel in panels.items()}
-    assert kinds["metric-ready-replicas"] == "StatChart"
-    assert kinds["metric-memory-of-limit"] == "GaugeChart"
+    assert kinds["metric-status"] == "StatChart"
+    assert kinds["metric-memory-used"] == "StatChart"
     assert kinds["metric-image"] == "Table"
-    assert kinds["metric-readiness-history"] == "StatusHistoryChart"
+    assert kinds["metric-last-stops"] == "Table"
     assert kinds["markdown-about"] == "Markdown"
+    # The first tile says Up or Down in words, and a count that should be zero says 0
+    # where its series is missing instead of showing an empty tile.
+    status = panels["metric-status"]["spec"]
+    assert [m["spec"]["result"]["value"] for m in status["plugin"]["spec"]["mappings"]] == [
+        "Up",
+        "Down",
+    ]
+    assert status["queries"][0]["spec"]["plugin"]["spec"]["query"].endswith("or vector(0)")
+    oom = panels["metric-oom-kills"]["spec"]["queries"][0]["spec"]["plugin"]["spec"]["query"]
+    assert oom.endswith("or vector(0)")
     queries = [
         q["spec"]["plugin"]["spec"]["query"]
         for panel in panels.values()
@@ -102,14 +113,20 @@ def test_cpu_panel_draws_usage_beside_request_and_limit() -> None:
 
 
 def test_row_panels_pack_by_size_and_wrap_at_the_grid_edge() -> None:
-    alive = _agent_dashboard()["spec"]["layouts"][0]["spec"]["items"]
-    assert [(i["x"], i["y"], i["width"]) for i in alive[:4]] == [
-        (0, 0, 6),
-        (6, 0, 6),
-        (12, 0, 6),
-        (18, 0, 6),
-    ]
-    assert (alive[4]["x"], alive[4]["y"]) == (0, 4), "the fifth panel wraps under the stats"
+    layouts = _agent_dashboard()["spec"]["layouts"]
+    now = layouts[0]["spec"]["items"]
+    assert [(i["x"], i["y"], i["width"]) for i in now] == [
+        (0, 0, 4),
+        (4, 0, 4),
+        (8, 0, 4),
+        (12, 0, 4),
+        (16, 0, 4),
+        (20, 0, 4),
+    ], "six tiles on one line"
+    resources = layouts[3]["spec"]["items"]
+    assert [(i["x"], i["y"]) for i in resources[:3]] == [(0, 0), (12, 0), (0, 8)], (
+        "the third chart wraps under the first two"
+    )
 
 
 def test_links_from_the_override_reach_the_dashboard_and_the_about_panel() -> None:

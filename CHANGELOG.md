@@ -6,6 +6,14 @@ All notable changes to Noto (named Argus until 2026-10-12) are documented here. 
 
 ## [Unreleased]
 
+### Changed
+
+- **An agent's dashboard is read at a glance.** The first row, **Right now**, is six tiles on one line: Status (Up or Down, in words), Running for, Since last deploy, Restarts in the last 24 hours, Memory used, Spend this month. The second, **Problems**, holds what should be zero: out-of-memory kills, failed model calls, and why a container last stopped. Model use, Resources, Logs and About follow, closed until someone opens them. A count that should be zero now shows 0 where its series is missing, instead of an empty tile, and titles say what an empty panel means. The version table moves to About, and the per-pod readiness stripes give way to one line, Up over time.
+
+### Fixed
+
+- **A dashboard over a long range no longer fails with "too many outstanding requests".** On the solo tier one querier answers everything, but each query was still cut into shards, so a dashboard of 25 panels over seven days queued thousands of parts and the scheduler refused them; every refresh did it again. Query sharding is off on this tier and the queue one tenant may hold goes from 800 to 4000. The closed rows help as well: a closed row asks nothing, so the page that loads is about a dozen small queries. The Mimir settings land when the platform is applied again.
+
 ## [0.4.0] - 2026-12-31
 
 ### Added
