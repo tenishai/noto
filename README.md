@@ -18,6 +18,7 @@ Noto stands up an open-source observability platform on a cluster and wires each
   then [gojira](https://github.com/tenishai/gojira) observes each app it deploys
   ([docs/operating.md](https://github.com/tenishai/noto/blob/main/docs/operating.md)). It sits beside the tenish suite, which
   [stack](https://github.com/tenishai/stack) brings up on gojira; stack does not install noto.
+  To try the suite on one machine first, use [bento](https://github.com/tenishai/bento), which does not include noto.
 
 ## Overview
 
@@ -81,7 +82,7 @@ contract, and gojira runs `noto observe` as a Job after each deploy.
 | [kobo](https://github.com/tenishai/kobo) | where people build agents |
 | [sero](https://github.com/tenishai/sero) | keeps secrets |
 | [bab](https://github.com/tenishai/bab) | decides what an agent may do |
-| [liminal](https://github.com/tenishai/liminal) | the gateway agents reach tools through |
+| [agentgateway](https://agentgateway.dev) | the gateway agents reach tools through |
 
 ## How it works
 
@@ -150,6 +151,6 @@ have had AI help.
 
 ## License
 
-[MIT](https://github.com/tenishai/noto/blob/main/LICENSE), matching the tenishai family (gojira, techne, liminal, cabal, daedalus).
+[MIT](https://github.com/tenishai/noto/blob/main/LICENSE), matching the tenishai family (gojira, techne, cabal, daedalus).
 
 Copyright (C) 2026 tenish and the noto contributors
