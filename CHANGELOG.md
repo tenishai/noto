@@ -6,6 +6,8 @@ All notable changes to Noto (named Argus until 2026-10-12) are documented here. 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
 ### Added
 
 - **A dashboard says when the running version was deployed, and why a container last stopped.** Two panels from what the cluster already collects, on the agent, web and gateway dashboards. **Deployed** is the time since the version that is running was rolled out; a restart does not reset it, so beside **Up for** it tells a deploy from a crash. **Last stop, by reason** lists each container that has stopped before and why (OOMKilled, Error, Completed), where the counts beside it only said how often. The web and gateway dashboards also gain the image that is live, and web gains restarts in the last 24 hours. An app that is already observed gets them the next time it is observed.
