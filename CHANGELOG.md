@@ -6,6 +6,8 @@ All notable changes to Noto (named Argus until 2026-10-12) are documented here. 
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-31
+
 ### Changed
 
 - **An agent's dashboard is read at a glance.** The first row, **Right now**, is six tiles on one line: Status (Up or Down, in words), Running for, Since last deploy, Restarts in the last 24 hours, Memory used, Spend this month. The second, **Problems**, holds what should be zero: out-of-memory kills, failed model calls, and why a container last stopped. Model use, Resources, Logs and About follow, closed until someone opens them. A count that should be zero now shows 0 where its series is missing, instead of an empty tile, and titles say what an empty panel means. The version table moves to About, and the per-pod readiness stripes give way to one line, Up over time.
