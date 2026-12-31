@@ -95,6 +95,14 @@ _METRIC_QUERIES: dict[str, str | tuple[tuple[str, str], ...]] = {
         f'/ sum(kube_pod_container_resource_limits{{{_KSM}, resource="memory"}})'
     ),
     "image": f"kube_pod_container_info{{{_KSM}}}",
+    # The version that is live is the newest ReplicaSet that still has pods; its
+    # creation is the rollout. A restart keeps the ReplicaSet, so this does not
+    # reset on a crash, which is what tells a deploy from a restart next to "up-for".
+    "deployed-for": (
+        'time() - max(kube_replicaset_created{namespace="%(namespace)s"} '
+        "* on (replicaset) group_left () "
+        '(kube_replicaset_spec_replicas{namespace="%(namespace)s"} > 0))'
+    ),
     # kube_pod_status_ready is dropped at the gateway (baseline drop rule ksm-churn);
     # the per-container readiness series is kept, and a pod is ready when its
     # containers are.
@@ -114,6 +122,9 @@ _METRIC_QUERIES: dict[str, str | tuple[tuple[str, str], ...]] = {
     "oom-kills": (
         f'sum(kube_pod_container_status_last_terminated_reason{{{_KSM}, reason="OOMKilled"}})'
     ),
+    # One row per container that has stopped before, with why: the count beside it
+    # (restarts-24h, oom-kills) says how often, this says what for.
+    "last-stops": f"kube_pod_container_status_last_terminated_reason{{{_KSM}}} == 1",
 }
 
 # Cluster-scope variants, used when a dashboard renders app-less (scope: cluster).
@@ -178,6 +189,22 @@ _PANEL_SPECS: dict[str, tuple[str, dict]] = {
             "format": {"unit": "percent", "decimalPlaces": 0},
             "thresholds": _PERCENT_STEPS,
             "max": 100,
+        },
+    ),
+    "deployed-for": (
+        "StatChart",
+        {"calculation": "last-number", "format": {"unit": "seconds", "decimalPlaces": 1}},
+    ),
+    "last-stops": (
+        "Table",
+        {
+            "density": "compact",
+            "defaultColumnHidden": True,
+            "columnSettings": [
+                {"name": "pod", "header": "Pod", "hide": False},
+                {"name": "container", "header": "Container", "hide": False},
+                {"name": "reason", "header": "Why it last stopped", "hide": False},
+            ],
         },
     ),
     "image": (
@@ -261,6 +288,14 @@ _PANEL_DESCRIPTIONS = {
         "Working set as a share of the memory limit. Above 90% the next spike is an OOMKill."
     ),
     "image": "The image each container runs, from kube-state-metrics: which build is live.",
+    "deployed-for": (
+        "Time since the version that is running was rolled out. A restart does not "
+        "reset it; a deploy does."
+    ),
+    "last-stops": (
+        "Each container that has stopped before, and why it last stopped: OOMKilled, "
+        "Error, Completed. Empty when nothing has stopped."
+    ),
     "readiness-history": (
         "Per pod: ready when every container is ready. Built from the per-container "
         "series; the pod-level one is dropped at the gateway to save cardinality."
@@ -285,6 +320,8 @@ _PANEL_TITLES = {
     "ready-replicas": "Ready",
     "restarts-24h": "Restarts (24h)",
     "up-for": "Up for",
+    "deployed-for": "Deployed",
+    "last-stops": "Last stop, by reason",
     "memory-of-limit": "Memory of limit",
     "cpu": "CPU",
     "oom-kills": "OOM kills",
@@ -297,6 +334,8 @@ _PANEL_SIZES = {
     "restarts-24h": (6, 4),
     "up-for": (6, 4),
     "memory-of-limit": (6, 4),
+    "deployed-for": (6, 4),
+    "last-stops": (12, 6),
     "image": (12, 6),
     "readiness-history": (12, 6),
     "cpu": (12, 8),

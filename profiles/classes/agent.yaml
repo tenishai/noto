@@ -16,7 +16,8 @@ dashboards:
     rows:
       - title: Is it alive
         panels: ["metric:ready-replicas", "metric:restarts-24h", "metric:up-for",
-                 "metric:memory-of-limit", "metric:image", "metric:readiness-history"]
+                 "metric:deployed-for", "metric:memory-of-limit", "metric:image",
+                 "metric:readiness-history", "metric:last-stops"]
       - title: Resources
         panels: ["metric:cpu", "metric:memory", "metric:network", "metric:pod-filesystem",
                  "metric:oom-kills"]

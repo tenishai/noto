@@ -184,23 +184,35 @@
           x: 12
           y: 0
         - content:
-            $ref: '#/spec/panels/metric-memory-of-limit'
+            $ref: '#/spec/panels/metric-deployed-for'
           height: 4
           width: 6
           x: 18
           y: 0
         - content:
+            $ref: '#/spec/panels/metric-memory-of-limit'
+          height: 4
+          width: 6
+          x: 0
+          y: 4
+        - content:
             $ref: '#/spec/panels/metric-image'
           height: 6
           width: 12
-          x: 0
+          x: 6
           y: 4
         - content:
             $ref: '#/spec/panels/metric-readiness-history'
           height: 6
           width: 12
+          x: 0
+          y: 10
+        - content:
+            $ref: '#/spec/panels/metric-last-stops'
+          height: 6
+          width: 12
           x: 12
-          y: 4
+          y: 10
     - kind: Grid
       spec:
         display:
@@ -386,6 +398,29 @@
                   query: sum(kube_pod_container_resource_limits{namespace="sample",
                     pod=~"$pod", resource="cpu"})
                   seriesNameFormat: limit
+      metric-deployed-for:
+        kind: Panel
+        spec:
+          display:
+            description: Time since the version that is running was rolled out. A
+              restart does not reset it; a deploy does.
+            name: Deployed
+          plugin:
+            kind: StatChart
+            spec:
+              calculation: last-number
+              format:
+                decimalPlaces: 1
+                unit: seconds
+          queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  query: time() - max(kube_replicaset_created{namespace="sample"}
+                    * on (replicaset) group_left () (kube_replicaset_spec_replicas{namespace="sample"}
+                    > 0))
       metric-image:
         kind: Panel
         spec:
@@ -415,6 +450,36 @@
                 kind: PrometheusTimeSeriesQuery
                 spec:
                   query: kube_pod_container_info{namespace="sample", pod=~"$pod"}
+      metric-last-stops:
+        kind: Panel
+        spec:
+          display:
+            description: 'Each container that has stopped before, and why it last
+              stopped: OOMKilled, Error, Completed. Empty when nothing has stopped.'
+            name: Last stop, by reason
+          plugin:
+            kind: Table
+            spec:
+              columnSettings:
+              - header: Pod
+                hide: false
+                name: pod
+              - header: Container
+                hide: false
+                name: container
+              - header: Why it last stopped
+                hide: false
+                name: reason
+              defaultColumnHidden: true
+              density: compact
+          queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  query: kube_pod_container_status_last_terminated_reason{namespace="sample",
+                    pod=~"$pod"} == 1
       metric-memory:
         kind: Panel
         spec:
