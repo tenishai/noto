@@ -9,6 +9,7 @@ All notable changes to Noto (named Argus until 2026-10-12) are documented here. 
 ### Added
 
 - **A dashboard says when the running version was deployed, and why a container last stopped.** Two panels from what the cluster already collects, on the agent, web and gateway dashboards. **Deployed** is the time since the version that is running was rolled out; a restart does not reset it, so beside **Up for** it tells a deploy from a crash. **Last stop, by reason** lists each container that has stopped before and why (OOMKilled, Error, Completed), where the counts beside it only said how often. The web and gateway dashboards also gain the image that is live, and web gains restarts in the last 24 hours. An app that is already observed gets them the next time it is observed.
+- **An agent's dashboard says what its model calls cost.** A **Model use** row: spend this month and today, spend as a share of the agent's monthly limit, failed model calls, and tokens by kind. The numbers are the model gateway's, published per agent by the room that runs the agent (kobo's `/metrics`, `kobo_agent_model_*`). The row is empty where no room publishes them.
 
 ## [0.3.1] - 2026-12-07
 

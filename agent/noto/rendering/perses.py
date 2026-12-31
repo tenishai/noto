@@ -125,6 +125,22 @@ _METRIC_QUERIES: dict[str, str | tuple[tuple[str, str], ...]] = {
     # One row per container that has stopped before, with why: the count beside it
     # (restarts-24h, oom-kills) says how often, this says what for.
     "last-stops": f"kube_pod_container_status_last_terminated_reason{{{_KSM}}} == 1",
+    # ── Model use ────────────────────────────────────────────────────────
+    # Published by the room that runs the agent (kobo's /metrics), from the model
+    # gateway's own count per agent. Gauges that restart with the month. `max`
+    # because every replica of the room publishes the same numbers.
+    "model-spend-month": 'max(kobo_agent_model_spend_dollars{agent="%(app)s", window="month"})',
+    "model-spend-today": 'max(kobo_agent_model_spend_dollars{agent="%(app)s", window="today"})',
+    "model-spend-of-limit": (
+        '100 * max(kobo_agent_model_spend_dollars{agent="%(app)s", window="month"}) '
+        '/ max(kobo_agent_model_spend_limit_dollars{agent="%(app)s"})'
+    ),
+    "model-calls-failed": 'max(kobo_agent_model_requests{agent="%(app)s", outcome="failed"})',
+    "model-spend": (
+        ("month so far", 'max(kobo_agent_model_spend_dollars{agent="%(app)s", window="month"})'),
+        ("limit", 'max(kobo_agent_model_spend_limit_dollars{agent="%(app)s"})'),
+    ),
+    "model-tokens": 'max by (kind) (kobo_agent_model_tokens{agent="%(app)s"})',
 }
 
 # Cluster-scope variants, used when a dashboard renders app-less (scope: cluster).
@@ -205,6 +221,48 @@ _PANEL_SPECS: dict[str, tuple[str, dict]] = {
                 {"name": "container", "header": "Container", "hide": False},
                 {"name": "reason", "header": "Why it last stopped", "hide": False},
             ],
+        },
+    ),
+    "model-spend-month": (
+        "StatChart",
+        {"calculation": "last-number", "format": {"unit": "decimal", "decimalPlaces": 2}},
+    ),
+    "model-spend-today": (
+        "StatChart",
+        {"calculation": "last-number", "format": {"unit": "decimal", "decimalPlaces": 2}},
+    ),
+    "model-spend-of-limit": (
+        "GaugeChart",
+        {
+            "calculation": "last-number",
+            "format": {"unit": "percent", "decimalPlaces": 0},
+            "thresholds": _PERCENT_STEPS,
+            "max": 100,
+        },
+    ),
+    "model-calls-failed": (
+        "StatChart",
+        {
+            "calculation": "last-number",
+            "format": {"unit": "decimal", "decimalPlaces": 0},
+            "thresholds": {"defaultColor": _GREEN, "steps": [{"value": 1, "color": _AMBER}]},
+        },
+    ),
+    "model-spend": (
+        "TimeSeriesChart",
+        {
+            "yAxis": {"format": {"unit": "decimal", "decimalPlaces": 2}, "label": "dollars"},
+            "legend": {"position": "bottom", "mode": "list"},
+            "querySettings": [
+                {"queryIndex": 1, "colorMode": "fixed", "colorValue": _RED, "lineStyle": "dashed"},
+            ],
+        },
+    ),
+    "model-tokens": (
+        "TimeSeriesChart",
+        {
+            "yAxis": {"format": {"unit": "decimal", "decimalPlaces": 0}},
+            "legend": {"position": "bottom", "mode": "list"},
         },
     ),
     "image": (
@@ -308,6 +366,21 @@ _PANEL_DESCRIPTIONS = {
         "so a persistent volume filling up does not show here."
     ),
     "oom-kills": "Containers whose last termination was OOMKilled.",
+    "model-spend-month": (
+        "Dollars the agent's model calls cost this month so far, as the model gateway "
+        "counts them. Published by the room that runs the agent; empty where no room does."
+    ),
+    "model-spend-today": "Dollars the agent's model calls cost today (UTC).",
+    "model-spend-of-limit": (
+        "This month's spend as a share of the agent's monthly limit. Empty for an agent "
+        "with no limit. At 100% the gateway refuses its calls."
+    ),
+    "model-calls-failed": (
+        "Model calls the gateway counted as failed this month: refused, over the limit, "
+        "or an error from the provider."
+    ),
+    "model-spend": "Spend this month so far (solid) against the monthly limit (dashed).",
+    "model-tokens": "Tokens this month by kind: input, output, and what the cache read and wrote.",
     "errors": (
         "Lines that carry an error level, a traceback or a panic. Prose that merely "
         "mentions an error can still match; there is no level field to filter on until "
@@ -321,6 +394,12 @@ _PANEL_TITLES = {
     "restarts-24h": "Restarts (24h)",
     "up-for": "Up for",
     "deployed-for": "Deployed",
+    "model-spend-month": "Spend this month ($)",
+    "model-spend-today": "Spend today ($)",
+    "model-spend-of-limit": "Spend of limit",
+    "model-calls-failed": "Failed model calls (month)",
+    "model-spend": "Spend",
+    "model-tokens": "Tokens",
     "last-stops": "Last stop, by reason",
     "memory-of-limit": "Memory of limit",
     "cpu": "CPU",
@@ -335,6 +414,12 @@ _PANEL_SIZES = {
     "up-for": (6, 4),
     "memory-of-limit": (6, 4),
     "deployed-for": (6, 4),
+    "model-spend-month": (6, 4),
+    "model-spend-today": (6, 4),
+    "model-spend-of-limit": (6, 4),
+    "model-calls-failed": (6, 4),
+    "model-spend": (12, 7),
+    "model-tokens": (12, 7),
     "last-stops": (12, 6),
     "image": (12, 6),
     "readiness-history": (12, 6),
