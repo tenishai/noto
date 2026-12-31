@@ -64,7 +64,7 @@ def _agent_dashboard(links: dict[str, str] | None = None) -> dict:
 def test_agent_dashboard_is_titled_collapsible_rows_with_a_pod_variable() -> None:
     spec = _agent_dashboard()["spec"]
     titles = [layout["spec"]["display"]["title"] for layout in spec["layouts"]]
-    assert titles == ["Is it alive", "Resources", "Logs", "About"]
+    assert titles == ["Is it alive", "Resources", "Model use", "Logs", "About"]
     assert all(
         layout["spec"]["display"]["collapse"] == {"open": True} for layout in spec["layouts"]
     )

@@ -186,23 +186,47 @@
           x: 12
           y: 8
         - content:
-            $ref: '#/spec/panels/traces-slow-requests'
+            $ref: '#/spec/panels/metric-deployed-for'
           height: 8
           width: 12
           x: 0
           y: 16
         - content:
-            $ref: '#/spec/panels/logs-errors'
+            $ref: '#/spec/panels/metric-image'
           height: 8
           width: 12
           x: 12
           y: 16
         - content:
-            $ref: '#/spec/panels/logs-recent'
+            $ref: '#/spec/panels/metric-restarts-24h'
           height: 8
           width: 12
           x: 0
           y: 24
+        - content:
+            $ref: '#/spec/panels/metric-last-stops'
+          height: 8
+          width: 12
+          x: 12
+          y: 24
+        - content:
+            $ref: '#/spec/panels/traces-slow-requests'
+          height: 8
+          width: 12
+          x: 0
+          y: 32
+        - content:
+            $ref: '#/spec/panels/logs-errors'
+          height: 8
+          width: 12
+          x: 12
+          y: 32
+        - content:
+            $ref: '#/spec/panels/logs-recent'
+          height: 8
+          width: 12
+          x: 0
+          y: 40
     panels:
       logs-errors:
         kind: Panel
@@ -239,6 +263,29 @@
                 kind: LokiLogQuery
                 spec:
                   query: '{k8s_namespace_name="sample"}'
+      metric-deployed-for:
+        kind: Panel
+        spec:
+          display:
+            description: Time since the version that is running was rolled out. A
+              restart does not reset it; a deploy does.
+            name: Deployed
+          plugin:
+            kind: StatChart
+            spec:
+              calculation: last-number
+              format:
+                decimalPlaces: 1
+                unit: seconds
+          queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  query: time() - max(kube_replicaset_created{namespace="sample"}
+                    * on (replicaset) group_left () (kube_replicaset_spec_replicas{namespace="sample"}
+                    > 0))
       metric-error-rate:
         kind: Panel
         spec:
@@ -254,6 +301,65 @@
                 kind: PrometheusTimeSeriesQuery
                 spec:
                   query: sum(rate(http_requests_total{job="sample-web", status=~"5.."}[5m]))
+      metric-image:
+        kind: Panel
+        spec:
+          display:
+            description: 'The image each container runs, from kube-state-metrics:
+              which build is live.'
+            name: Image
+          plugin:
+            kind: Table
+            spec:
+              columnSettings:
+              - header: Pod
+                hide: false
+                name: pod
+              - header: Container
+                hide: false
+                name: container
+              - header: Image
+                hide: false
+                name: image
+              defaultColumnHidden: true
+              density: compact
+          queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  query: kube_pod_container_info{namespace="sample", pod=~"sample-web-.*"}
+      metric-last-stops:
+        kind: Panel
+        spec:
+          display:
+            description: 'Each container that has stopped before, and why it last
+              stopped: OOMKilled, Error, Completed. Empty when nothing has stopped.'
+            name: Last stop, by reason
+          plugin:
+            kind: Table
+            spec:
+              columnSettings:
+              - header: Pod
+                hide: false
+                name: pod
+              - header: Container
+                hide: false
+                name: container
+              - header: Why it last stopped
+                hide: false
+                name: reason
+              defaultColumnHidden: true
+              density: compact
+          queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  query: kube_pod_container_status_last_terminated_reason{namespace="sample",
+                    pod=~"sample-web-.*"} == 1
       metric-latency-p99:
         kind: Panel
         spec:
@@ -301,6 +407,33 @@
                 kind: PrometheusTimeSeriesQuery
                 spec:
                   query: sum(rate(http_requests_total{job="sample-web"}[5m]))
+      metric-restarts-24h:
+        kind: Panel
+        spec:
+          display:
+            description: Container restarts across the namespace in the last 24 hours.
+            name: Restarts (24h)
+          plugin:
+            kind: StatChart
+            spec:
+              calculation: last-number
+              format:
+                decimalPlaces: 0
+                unit: decimal
+              thresholds:
+                defaultColor: '#2e7d32'
+                steps:
+                - color: '#f9a825'
+                  value: 1
+                - color: '#c62828'
+                  value: 3
+          queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  query: sum(increase(kube_pod_container_status_restarts_total{namespace="sample"}[24h]))
       traces-slow-requests:
         kind: Panel
         spec:

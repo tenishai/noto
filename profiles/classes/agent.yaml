@@ -3,9 +3,10 @@
 # objective over metrics the app does not emit is an SLO that can never fire.
 #
 # The dashboard says three honest things from what the cluster already collects: is it
-# alive, what it uses, what it logged. What the agent is DOING (turns, tool calls,
-# tokens) needs the runtime to say so; until it does, that row does not exist here
-# rather than exist empty.
+# alive, what it uses, what it logged. A fourth comes from the room that runs the agent:
+# what its model calls cost, which the room publishes from the model gateway's count.
+# What the agent is DOING (turns, tool calls) needs the runtime to say so; until it
+# does, that row does not exist here rather than exist empty.
 class: agent
 signals: [metrics, logs]
 app_scrape: false
@@ -16,10 +17,15 @@ dashboards:
     rows:
       - title: Is it alive
         panels: ["metric:ready-replicas", "metric:restarts-24h", "metric:up-for",
-                 "metric:memory-of-limit", "metric:image", "metric:readiness-history"]
+                 "metric:deployed-for", "metric:memory-of-limit", "metric:image",
+                 "metric:readiness-history", "metric:last-stops"]
       - title: Resources
         panels: ["metric:cpu", "metric:memory", "metric:network", "metric:pod-filesystem",
                  "metric:oom-kills"]
+      - title: Model use
+        panels: ["metric:model-spend-month", "metric:model-spend-today",
+                 "metric:model-spend-of-limit", "metric:model-calls-failed",
+                 "metric:model-spend", "metric:model-tokens"]
       - title: Logs
         panels: ["logs:errors", "logs:recent"]
       - title: About

@@ -184,23 +184,35 @@
           x: 12
           y: 0
         - content:
-            $ref: '#/spec/panels/metric-memory-of-limit'
+            $ref: '#/spec/panels/metric-deployed-for'
           height: 4
           width: 6
           x: 18
           y: 0
         - content:
+            $ref: '#/spec/panels/metric-memory-of-limit'
+          height: 4
+          width: 6
+          x: 0
+          y: 4
+        - content:
             $ref: '#/spec/panels/metric-image'
           height: 6
           width: 12
-          x: 0
+          x: 6
           y: 4
         - content:
             $ref: '#/spec/panels/metric-readiness-history'
           height: 6
           width: 12
+          x: 0
+          y: 10
+        - content:
+            $ref: '#/spec/panels/metric-last-stops'
+          height: 6
+          width: 12
           x: 12
-          y: 4
+          y: 10
     - kind: Grid
       spec:
         display:
@@ -238,6 +250,49 @@
           width: 8
           x: 16
           y: 8
+    - kind: Grid
+      spec:
+        display:
+          collapse:
+            open: true
+          title: Model use
+        items:
+        - content:
+            $ref: '#/spec/panels/metric-model-spend-month'
+          height: 4
+          width: 6
+          x: 0
+          y: 0
+        - content:
+            $ref: '#/spec/panels/metric-model-spend-today'
+          height: 4
+          width: 6
+          x: 6
+          y: 0
+        - content:
+            $ref: '#/spec/panels/metric-model-spend-of-limit'
+          height: 4
+          width: 6
+          x: 12
+          y: 0
+        - content:
+            $ref: '#/spec/panels/metric-model-calls-failed'
+          height: 4
+          width: 6
+          x: 18
+          y: 0
+        - content:
+            $ref: '#/spec/panels/metric-model-spend'
+          height: 7
+          width: 12
+          x: 0
+          y: 4
+        - content:
+            $ref: '#/spec/panels/metric-model-tokens'
+          height: 7
+          width: 12
+          x: 12
+          y: 4
     - kind: Grid
       spec:
         display:
@@ -386,6 +441,29 @@
                   query: sum(kube_pod_container_resource_limits{namespace="sample",
                     pod=~"$pod", resource="cpu"})
                   seriesNameFormat: limit
+      metric-deployed-for:
+        kind: Panel
+        spec:
+          display:
+            description: Time since the version that is running was rolled out. A
+              restart does not reset it; a deploy does.
+            name: Deployed
+          plugin:
+            kind: StatChart
+            spec:
+              calculation: last-number
+              format:
+                decimalPlaces: 1
+                unit: seconds
+          queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  query: time() - max(kube_replicaset_created{namespace="sample"}
+                    * on (replicaset) group_left () (kube_replicaset_spec_replicas{namespace="sample"}
+                    > 0))
       metric-image:
         kind: Panel
         spec:
@@ -415,6 +493,36 @@
                 kind: PrometheusTimeSeriesQuery
                 spec:
                   query: kube_pod_container_info{namespace="sample", pod=~"$pod"}
+      metric-last-stops:
+        kind: Panel
+        spec:
+          display:
+            description: 'Each container that has stopped before, and why it last
+              stopped: OOMKilled, Error, Completed. Empty when nothing has stopped.'
+            name: Last stop, by reason
+          plugin:
+            kind: Table
+            spec:
+              columnSettings:
+              - header: Pod
+                hide: false
+                name: pod
+              - header: Container
+                hide: false
+                name: container
+              - header: Why it last stopped
+                hide: false
+                name: reason
+              defaultColumnHidden: true
+              density: compact
+          queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  query: kube_pod_container_status_last_terminated_reason{namespace="sample",
+                    pod=~"$pod"} == 1
       metric-memory:
         kind: Panel
         spec:
@@ -467,7 +575,7 @@
                 decimalPlaces: 0
                 unit: percent
               max: 100
-              thresholds:
+              thresholds: &id001
                 steps:
                 - color: '#f9a825'
                   value: 70
@@ -482,6 +590,163 @@
                   query: 100 * sum(k8s_pod_memory_working_set{k8s_namespace_name="sample",
                     k8s_pod_name=~"$pod"}) / sum(kube_pod_container_resource_limits{namespace="sample",
                     pod=~"$pod", resource="memory"})
+      metric-model-calls-failed:
+        kind: Panel
+        spec:
+          display:
+            description: 'Model calls the gateway counted as failed this month: refused,
+              over the limit, or an error from the provider.'
+            name: Failed model calls (month)
+          plugin:
+            kind: StatChart
+            spec:
+              calculation: last-number
+              format:
+                decimalPlaces: 0
+                unit: decimal
+              thresholds:
+                defaultColor: '#2e7d32'
+                steps:
+                - color: '#f9a825'
+                  value: 1
+          queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  query: max(kobo_agent_model_requests{agent="sample-agent", outcome="failed"})
+      metric-model-spend:
+        kind: Panel
+        spec:
+          display:
+            description: Spend this month so far (solid) against the monthly limit
+              (dashed).
+            name: Spend
+          plugin:
+            kind: TimeSeriesChart
+            spec:
+              legend:
+                mode: list
+                position: bottom
+              querySettings:
+              - colorMode: fixed
+                colorValue: '#c62828'
+                lineStyle: dashed
+                queryIndex: 1
+              yAxis:
+                format:
+                  decimalPlaces: 2
+                  unit: decimal
+                label: dollars
+          queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  query: max(kobo_agent_model_spend_dollars{agent="sample-agent",
+                    window="month"})
+                  seriesNameFormat: month so far
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  query: max(kobo_agent_model_spend_limit_dollars{agent="sample-agent"})
+                  seriesNameFormat: limit
+      metric-model-spend-month:
+        kind: Panel
+        spec:
+          display:
+            description: Dollars the agent's model calls cost this month so far, as
+              the model gateway counts them. Published by the room that runs the agent;
+              empty where no room does.
+            name: Spend this month ($)
+          plugin:
+            kind: StatChart
+            spec:
+              calculation: last-number
+              format:
+                decimalPlaces: 2
+                unit: decimal
+          queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  query: max(kobo_agent_model_spend_dollars{agent="sample-agent",
+                    window="month"})
+      metric-model-spend-of-limit:
+        kind: Panel
+        spec:
+          display:
+            description: This month's spend as a share of the agent's monthly limit.
+              Empty for an agent with no limit. At 100% the gateway refuses its calls.
+            name: Spend of limit
+          plugin:
+            kind: GaugeChart
+            spec:
+              calculation: last-number
+              format:
+                decimalPlaces: 0
+                unit: percent
+              max: 100
+              thresholds: *id001
+          queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  query: 100 * max(kobo_agent_model_spend_dollars{agent="sample-agent",
+                    window="month"}) / max(kobo_agent_model_spend_limit_dollars{agent="sample-agent"})
+      metric-model-spend-today:
+        kind: Panel
+        spec:
+          display:
+            description: Dollars the agent's model calls cost today (UTC).
+            name: Spend today ($)
+          plugin:
+            kind: StatChart
+            spec:
+              calculation: last-number
+              format:
+                decimalPlaces: 2
+                unit: decimal
+          queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  query: max(kobo_agent_model_spend_dollars{agent="sample-agent",
+                    window="today"})
+      metric-model-tokens:
+        kind: Panel
+        spec:
+          display:
+            description: 'Tokens this month by kind: input, output, and what the cache
+              read and wrote.'
+            name: Tokens
+          plugin:
+            kind: TimeSeriesChart
+            spec:
+              legend:
+                mode: list
+                position: bottom
+              yAxis:
+                format:
+                  decimalPlaces: 0
+                  unit: decimal
+          queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  query: max by (kind) (kobo_agent_model_tokens{agent="sample-agent"})
       metric-network:
         kind: Panel
         spec:
