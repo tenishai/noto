@@ -163,61 +163,105 @@
         display:
           collapse:
             open: true
-          title: Is it alive
+          title: Right now
         items:
         - content:
-            $ref: '#/spec/panels/metric-ready-replicas'
+            $ref: '#/spec/panels/metric-status'
           height: 4
-          width: 6
+          width: 4
           x: 0
-          y: 0
-        - content:
-            $ref: '#/spec/panels/metric-restarts-24h'
-          height: 4
-          width: 6
-          x: 6
           y: 0
         - content:
             $ref: '#/spec/panels/metric-up-for'
           height: 4
-          width: 6
-          x: 12
+          width: 4
+          x: 4
           y: 0
         - content:
             $ref: '#/spec/panels/metric-deployed-for'
           height: 4
-          width: 6
-          x: 18
+          width: 4
+          x: 8
           y: 0
         - content:
-            $ref: '#/spec/panels/metric-memory-of-limit'
+            $ref: '#/spec/panels/metric-restarts-24h'
           height: 4
-          width: 6
-          x: 0
-          y: 4
-        - content:
-            $ref: '#/spec/panels/metric-image'
-          height: 6
-          width: 12
-          x: 6
-          y: 4
-        - content:
-            $ref: '#/spec/panels/metric-readiness-history'
-          height: 6
-          width: 12
-          x: 0
-          y: 10
-        - content:
-            $ref: '#/spec/panels/metric-last-stops'
-          height: 6
-          width: 12
+          width: 4
           x: 12
-          y: 10
+          y: 0
+        - content:
+            $ref: '#/spec/panels/metric-memory-used'
+          height: 4
+          width: 4
+          x: 16
+          y: 0
+        - content:
+            $ref: '#/spec/panels/metric-model-spend-month'
+          height: 4
+          width: 4
+          x: 20
+          y: 0
     - kind: Grid
       spec:
         display:
           collapse:
             open: true
+          title: Problems
+        items:
+        - content:
+            $ref: '#/spec/panels/metric-oom-kills'
+          height: 4
+          width: 4
+          x: 0
+          y: 0
+        - content:
+            $ref: '#/spec/panels/metric-model-calls-failed'
+          height: 4
+          width: 4
+          x: 4
+          y: 0
+        - content:
+            $ref: '#/spec/panels/metric-last-stops'
+          height: 6
+          width: 16
+          x: 8
+          y: 0
+    - kind: Grid
+      spec:
+        display:
+          collapse:
+            open: false
+          title: Model use
+        items:
+        - content:
+            $ref: '#/spec/panels/metric-model-spend-today'
+          height: 4
+          width: 12
+          x: 0
+          y: 0
+        - content:
+            $ref: '#/spec/panels/metric-model-spend-of-limit'
+          height: 4
+          width: 12
+          x: 12
+          y: 0
+        - content:
+            $ref: '#/spec/panels/metric-model-spend'
+          height: 7
+          width: 12
+          x: 0
+          y: 4
+        - content:
+            $ref: '#/spec/panels/metric-model-tokens'
+          height: 7
+          width: 12
+          x: 12
+          y: 4
+    - kind: Grid
+      spec:
+        display:
+          collapse:
+            open: false
           title: Resources
         items:
         - content:
@@ -245,7 +289,7 @@
           x: 8
           y: 8
         - content:
-            $ref: '#/spec/panels/metric-oom-kills'
+            $ref: '#/spec/panels/metric-ready-over-time'
           height: 7
           width: 8
           x: 16
@@ -254,50 +298,7 @@
       spec:
         display:
           collapse:
-            open: true
-          title: Model use
-        items:
-        - content:
-            $ref: '#/spec/panels/metric-model-spend-month'
-          height: 4
-          width: 6
-          x: 0
-          y: 0
-        - content:
-            $ref: '#/spec/panels/metric-model-spend-today'
-          height: 4
-          width: 6
-          x: 6
-          y: 0
-        - content:
-            $ref: '#/spec/panels/metric-model-spend-of-limit'
-          height: 4
-          width: 6
-          x: 12
-          y: 0
-        - content:
-            $ref: '#/spec/panels/metric-model-calls-failed'
-          height: 4
-          width: 6
-          x: 18
-          y: 0
-        - content:
-            $ref: '#/spec/panels/metric-model-spend'
-          height: 7
-          width: 12
-          x: 0
-          y: 4
-        - content:
-            $ref: '#/spec/panels/metric-model-tokens'
-          height: 7
-          width: 12
-          x: 12
-          y: 4
-    - kind: Grid
-      spec:
-        display:
-          collapse:
-            open: true
+            open: false
           title: Logs
         items:
         - content:
@@ -316,14 +317,20 @@
       spec:
         display:
           collapse:
-            open: true
+            open: false
           title: About
         items:
         - content:
             $ref: '#/spec/panels/markdown-about'
           height: 6
-          width: 24
+          width: 12
           x: 0
+          y: 0
+        - content:
+            $ref: '#/spec/panels/metric-image'
+          height: 6
+          width: 12
+          x: 12
           y: 0
     panels:
       logs-errors:
@@ -445,9 +452,9 @@
         kind: Panel
         spec:
           display:
-            description: Time since the version that is running was rolled out. A
-              restart does not reset it; a deploy does.
-            name: Deployed
+            description: Time since the version that is running was put out. A restart
+              does not reset it; a deploy does.
+            name: Since last deploy
           plugin:
             kind: StatChart
             spec:
@@ -470,7 +477,7 @@
           display:
             description: 'The image each container runs, from kube-state-metrics:
               which build is live.'
-            name: Image
+            name: Version running
           plugin:
             kind: Table
             spec:
@@ -497,9 +504,9 @@
         kind: Panel
         spec:
           display:
-            description: 'Each container that has stopped before, and why it last
-              stopped: OOMKilled, Error, Completed. Empty when nothing has stopped.'
-            name: Last stop, by reason
+            description: 'Each container that has stopped before, and why: OOMKilled
+              (ran out of memory), Error, Completed. Empty means nothing has stopped.'
+            name: 'Why it last stopped (empty: it has not)'
           plugin:
             kind: Table
             spec:
@@ -560,23 +567,23 @@
                   query: sum(kube_pod_container_resource_limits{namespace="sample",
                     pod=~"$pod", resource="memory"})
                   seriesNameFormat: limit
-      metric-memory-of-limit:
+      metric-memory-used:
         kind: Panel
         spec:
           display:
-            description: Working set as a share of the memory limit. Above 90% the
-              next spike is an OOMKill.
-            name: Memory of limit
+            description: Memory in use as a share of the limit. Above 90% the next
+              spike gets the container killed.
+            name: Memory used
           plugin:
-            kind: GaugeChart
+            kind: StatChart
             spec:
               calculation: last-number
               format:
                 decimalPlaces: 0
                 unit: percent
-              max: 100
-              thresholds: &id001
-                steps:
+              thresholds:
+                defaultColor: '#2e7d32'
+                steps: &id001
                 - color: '#f9a825'
                   value: 70
                 - color: '#c62828'
@@ -596,7 +603,7 @@
           display:
             description: 'Model calls the gateway counted as failed this month: refused,
               over the limit, or an error from the provider.'
-            name: Failed model calls (month)
+            name: Failed model calls, this month
           plugin:
             kind: StatChart
             spec:
@@ -622,7 +629,7 @@
           display:
             description: Spend this month so far (solid) against the monthly limit
               (dashed).
-            name: Spend
+            name: Spend this month against the limit ($)
           plugin:
             kind: TimeSeriesChart
             spec:
@@ -684,7 +691,7 @@
           display:
             description: This month's spend as a share of the agent's monthly limit.
               Empty for an agent with no limit. At 100% the gateway refuses its calls.
-            name: Spend of limit
+            name: 'Share of monthly limit (empty: no limit)'
           plugin:
             kind: GaugeChart
             spec:
@@ -693,7 +700,8 @@
                 decimalPlaces: 0
                 unit: percent
               max: 100
-              thresholds: *id001
+              thresholds:
+                steps: *id001
           queries:
           - kind: TimeSeriesQuery
             spec:
@@ -729,7 +737,7 @@
           display:
             description: 'Tokens this month by kind: input, output, and what the cache
               read and wrote.'
-            name: Tokens
+            name: Tokens this month
           plugin:
             kind: TimeSeriesChart
             spec:
@@ -774,8 +782,9 @@
         kind: Panel
         spec:
           display:
-            description: Containers whose last termination was OOMKilled.
-            name: OOM kills
+            description: Containers that were last stopped for running out of memory.
+              0 is normal.
+            name: Out-of-memory kills
           plugin:
             kind: StatChart
             spec:
@@ -795,14 +804,14 @@
                 kind: PrometheusTimeSeriesQuery
                 spec:
                   query: sum(kube_pod_container_status_last_terminated_reason{namespace="sample",
-                    pod=~"$pod", reason="OOMKilled"})
+                    pod=~"$pod", reason="OOMKilled"}) or vector(0)
       metric-pod-filesystem:
         kind: Panel
         spec:
           display:
             description: The pod's own writable filesystem. Mounted volumes are not
               collected yet, so a persistent volume filling up does not show here.
-            name: Pod Filesystem
+            name: Disk used
           plugin:
             kind: TimeSeriesChart
             spec:
@@ -817,57 +826,20 @@
                 spec:
                   query: sum by (k8s_pod_name) (k8s_pod_filesystem_usage{k8s_namespace_name="sample",
                     k8s_pod_name=~"$pod"})
-      metric-readiness-history:
+      metric-ready-over-time:
         kind: Panel
         spec:
           display:
-            description: 'Per pod: ready when every container is ready. Built from
-              the per-container series; the pod-level one is dropped at the gateway
-              to save cardinality.'
-            name: Readiness History
+            description: Replicas available over time. A dip to 0 is time it was down.
+            name: Up over time
           plugin:
-            kind: StatusHistoryChart
+            kind: TimeSeriesChart
             spec:
-              mappings:
-              - kind: Value
-                spec:
-                  result:
-                    color: '#2e7d32'
-                    value: Ready
-                  value: '1'
-              - kind: Value
-                spec:
-                  result:
-                    color: '#c62828'
-                    value: Not ready
-                  value: '0'
-          queries:
-          - kind: TimeSeriesQuery
-            spec:
-              plugin:
-                kind: PrometheusTimeSeriesQuery
-                spec:
-                  query: min by (pod) (kube_pod_container_status_ready{namespace="sample",
-                    pod=~"$pod"})
-      metric-ready-replicas:
-        kind: Panel
-        spec:
-          display:
-            description: Replicas the deployment reports available right now. 0 is
-              down.
-            name: Ready
-          plugin:
-            kind: StatChart
-            spec:
-              calculation: last-number
-              format:
-                decimalPlaces: 0
-                unit: decimal
-              thresholds:
-                defaultColor: '#c62828'
-                steps:
-                - color: '#2e7d32'
-                  value: 1
+              yAxis:
+                format:
+                  decimalPlaces: 0
+                  unit: decimal
+                min: 0
           queries:
           - kind: TimeSeriesQuery
             spec:
@@ -879,8 +851,8 @@
         kind: Panel
         spec:
           display:
-            description: Container restarts across the namespace in the last 24 hours.
-            name: Restarts (24h)
+            description: Times a container restarted in the last 24 hours. 0 is normal.
+            name: Restarts, last 24 hours
           plugin:
             kind: StatChart
             spec:
@@ -902,13 +874,45 @@
                 kind: PrometheusTimeSeriesQuery
                 spec:
                   query: sum(increase(kube_pod_container_status_restarts_total{namespace="sample"}[24h]))
+      metric-status:
+        kind: Panel
+        spec:
+          display:
+            description: Up when at least one replica is available right now. Down
+              otherwise.
+            name: Status
+          plugin:
+            kind: StatChart
+            spec:
+              calculation: last-number
+              mappings:
+              - kind: Value
+                spec:
+                  result:
+                    color: '#2e7d32'
+                    value: Up
+                  value: '1'
+              - kind: Value
+                spec:
+                  result:
+                    color: '#c62828'
+                    value: Down
+                  value: '0'
+          queries:
+          - kind: TimeSeriesQuery
+            spec:
+              plugin:
+                kind: PrometheusTimeSeriesQuery
+                spec:
+                  query: (sum(kube_deployment_status_replicas_available{namespace="sample"})
+                    > bool 0) or vector(0)
       metric-up-for:
         kind: Panel
         spec:
           display:
-            description: Time since the newest pod started. A reset here is a roll
+            description: Time since it last started. A small number here means a deploy
               or a crash.
-            name: Up for
+            name: Running for
           plugin:
             kind: StatChart
             spec:

@@ -267,9 +267,9 @@
         kind: Panel
         spec:
           display:
-            description: Time since the version that is running was rolled out. A
-              restart does not reset it; a deploy does.
-            name: Deployed
+            description: Time since the version that is running was put out. A restart
+              does not reset it; a deploy does.
+            name: Since last deploy
           plugin:
             kind: StatChart
             spec:
@@ -307,7 +307,7 @@
           display:
             description: 'The image each container runs, from kube-state-metrics:
               which build is live.'
-            name: Image
+            name: Version running
           plugin:
             kind: Table
             spec:
@@ -334,9 +334,9 @@
         kind: Panel
         spec:
           display:
-            description: 'Each container that has stopped before, and why it last
-              stopped: OOMKilled, Error, Completed. Empty when nothing has stopped.'
-            name: Last stop, by reason
+            description: 'Each container that has stopped before, and why: OOMKilled
+              (ran out of memory), Error, Completed. Empty means nothing has stopped.'
+            name: 'Why it last stopped (empty: it has not)'
           plugin:
             kind: Table
             spec:
@@ -411,8 +411,8 @@
         kind: Panel
         spec:
           display:
-            description: Container restarts across the namespace in the last 24 hours.
-            name: Restarts (24h)
+            description: Times a container restarted in the last 24 hours. 0 is normal.
+            name: Restarts, last 24 hours
           plugin:
             kind: StatChart
             spec:

@@ -28,6 +28,18 @@ mimir:
       ruler_max_rules_per_rule_group: 20
     ingester:
       ring: { replication_factor: 1 }       # solo: single-node backends (topology decision)
+    # One querier answers everything on this tier, so cutting each query into shards buys
+    # nothing and only fills the queue: a dashboard of 25 panels over seven days became
+    # thousands of queued parts, and the scheduler refused them with "too many outstanding
+    # requests" (found on a dev cluster, 2026-12-31). Sharding is off here; a deployment
+    # with several queriers turns it back on.
+    frontend:
+      parallelize_shardable_queries: false
+    # The queue one tenant may hold. The chart's 800 is sized for many tenants sharing one
+    # scheduler. Here the cluster is the one tenant, and a dashboard left open on a long
+    # range asks for every open panel again each minute.
+    query_scheduler:
+      max_outstanding_requests_per_tenant: 4000
 # Solo sizing tier: smallest sane footprint; regional deployments override.
 # Solo sizing: one replica of everything, zone awareness off. Regional overrides scale out.
 ingester:
